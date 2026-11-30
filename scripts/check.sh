@@ -97,10 +97,21 @@ if g=$(node docs/check-guides.js 2>&1); then echo "  ok   $g"; else fail "the gu
 if a=$(node docs/check-guides.js --app 2>&1); then echo "  ok   $a"; else note "the app's ui_model.rs binds names its .dcf does not have (fetch, or the app's WIP):"; echo "$a" | sed 's/^/       /' | head -8; fi
 
 echo "== 4. the commit"
-email=$(git config user.email)
-[ "$email" = passenger6@gmail.com ] && echo "  ok   author $(git config user.name) <$email>" || fail "author is $email: git config user.email passenger6@gmail.com"
-# the brackets keep this line from matching itself
-private=$(diff -U0 | grep '^+' | grep -nE 'figma\.com/(design|file)/[A-Za-z0-9]{15,}' || true)
+name=$(git config --local --includes user.name || true); email=$(git config --local --includes user.email || true)
+[ -n "$name" ] && [ -n "$email" ] && echo "  ok   author $name <$email>" || fail "this repository has no author of its own: git config user.name '<your name>'; git config user.email <your address>"
+# a Figma file key, and the person's own private words (a user id, a work address): the file
+# outside git that the pre-commit hook reads too, one pattern a line
+patterns='figma\.com/(design|file)/[A-Za-z0-9]{15,}'
+words=${EVERYWARE_PRIVATE_WORDS:-${HOME:-}/.config/everyware/private-words}
+if [ -f "$words" ]; then
+    more=$(sed 's/^[[:space:]]*//; s/[[:space:]]*$//' "$words" | grep -v '^#' | grep -v '^$')
+    [ -z "$more" ] || patterns="$patterns
+$more"
+else
+    note "$words is missing, the private words are not checked: run everyware's scripts/setup-agents.sh"
+fi
+private=$(diff -U0 | grep '^+' | grep -nE -f <(printf '%s\n' "$patterns")); rc=$?
+[ $rc -le 1 ] || fail "$words has a line grep does not take as an extended regex"
 [ -z "$private" ] && echo "  ok   nothing private in the diff" || { fail "private names or keys in the diff:"; echo "$private" | head -5 | sed 's/^/       /'; }
 
 echo "== 5. the library knows no use case"

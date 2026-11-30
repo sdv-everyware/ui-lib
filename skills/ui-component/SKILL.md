@@ -312,7 +312,7 @@ page Components; for the panel `<tree>/packages/services/display_safety/utils/sm
       the llms files regenerated (`node docs/build-docs.js`); the component in `smarthome/docs`
       if the dashboard uses it
 - [ ] `scripts/check.sh` prints `all good` (tests, coverage, docs, author); commits in `ui-lib`
-      and `smarthome` (author `Daniel Georg <passenger6@gmail.com>`, no AI trailer)
+      and `smarthome` (the author set in each repository)
 
 A change lands through its own branch, a review by another agent and the user's word:
 `vendor/sdv-everyware/everyware/AGENTS.md`, "How a change lands" (`scripts/feature.sh` there).

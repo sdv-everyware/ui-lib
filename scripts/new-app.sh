@@ -31,6 +31,10 @@ Name=$(tr a-z A-Z <<< "${name:0:1}")${name:1}
 [ -f "$here/../design/dark-theme-patch.js" ] || { echo "no $here/../design/dark-theme-patch.js" >&2; exit 1; }
 [ -d "$src/.git" ] || { echo "no template: $src is not a git repository" >&2; exit 1; }
 [ -e "$dst" ] && { echo "$dst exists" >&2; exit 1; }
+# the new repository's author: the one set in this repository, as the hooks have it (the
+# computer's global one does not count)
+author_name=$(git -C "$here" config --local --includes user.name || true); author_email=$(git -C "$here" config --local --includes user.email || true)
+[ -n "$author_name" ] && [ -n "$author_email" ] || { echo "ui-lib has no author of its own: git config user.name '<your name>'; git config user.email <your address>" >&2; exit 1; }
 for f in fig2json.js roundtrip.js; do
     [ -f "$figma/$f" ] || { echo "$figma has no $f: set EVERYWARE_FIGMA to the design/figma folder of an everyware main checkout" >&2; exit 1; }
 done
@@ -91,7 +95,7 @@ grep -q "frame(page, '#${name}-root', -2400, ${root_y}," "$patch" || { echo "cou
 # the template's description of its screen in the file headers: the new app's author rewrites it
 left=$(grep -rnIE 'counts up|a title, a number' "$dst" --exclude-dir=.git || true)
 
-(cd "$dst" && git init -q -b main && git config user.name 'Daniel Georg' && git config user.email passenger6@gmail.com &&
+(cd "$dst" && git init -q -b main && git config user.name "$author_name" && git config user.email "$author_email" &&
     mkdir -p .git/hooks && cp scripts/git-hooks/* .git/hooks/ && chmod +x .git/hooks/* &&   # a new repository: from its own files
     git add -A && git commit -q -m "$name-app: a new EveryWare app from template-app (ui-lib scripts/new-app.sh)
 
