@@ -96,9 +96,9 @@ runs it at every `git commit` and refuses the commit otherwise (everyware's
    The check names a missing one and fails when the site does
    not build. Generated files (`docs/site`, `docs/ai`, `docs/llms-full.txt`) are never committed.
    The skills under `skills/` describe the procedure that changed, if it did.
-4. **The commit itself.** Author `Daniel Georg <passenger6@gmail.com>`, no AI trailer; no user
-   name, work e-mail or Figma file key in the diff.
+4. **The commit itself.** The author set in the repository (`git config user.name`,
+   `git config user.email`); no user name, work e-mail or Figma file key in the diff.
 
 `skills/` follows the open Agent Skills format (`SKILL.md` with a name and a description, plain
 Markdown otherwise): any coding agent or person reads it from here; nothing here depends on a
-particular tool. Commits: author `Daniel Georg <passenger6@gmail.com>`, no AI trailer.
+particular tool.
