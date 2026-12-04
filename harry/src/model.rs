@@ -79,6 +79,10 @@ impl Initial for Slot {
 
 /// What a `ui_model!` call site needs in scope: the derives, the traits and types their code
 /// names, the library's field types and customizers.
+///
+/// Import `Variant` by name as well (`use everyware_ui::Variant`): the `DesignDocument` derive
+/// brings in `customizations::*`, which has a `Variant` of its own, and a name that two glob
+/// imports bring is ambiguous.
 pub mod prelude {
     pub use crate::{FollowOpacityCustomizer, FollowPositionCustomizer, Meter, Position, ScreenCustomizer, ScreenView, Slot, SlotCustomizer, TapTarget, TapTargetCustomizer, Variant};
     pub use customizations::render_customizations::{DisplayState, List};

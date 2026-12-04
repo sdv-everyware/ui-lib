@@ -8,6 +8,7 @@
 
 use crate::prelude::*;
 // doc:use
+use everyware_ui::Variant;
 use everyware_ui::dock::{KeyboardDock, KEYBOARD_DOCK_H};
 use everyware_ui::form::{Form, FormEvent};
 use everyware_ui::input_field::InputField;

@@ -156,7 +156,7 @@ mod tests {
     #[test]
     fn a_changed_picture_goes_to_the_renderer_through_the_looper() {
         use har_platform_api::looper::{create_resource_manager_client, LooperMessage};
-        use har_types::resources::ResourceManagerMessage;
+        use har_graphics_types::{Resource, ResourceManagerMessage};
         let _one = TEST_STORE.lock().unwrap_or_else(|e| e.into_inner());
         let (tx, rx) = std::sync::mpsc::channel();
         set_client(create_resource_manager_client(tx));
@@ -167,9 +167,9 @@ mod tests {
         // the same key again, same size: the looper gets the new pixels for the slot
         register_rgb("client/a", &[4, 5, 6], 1, 1).unwrap();
         match rx.try_recv() {
-            Ok(LooperMessage::ResourceManagerMessage(ResourceManagerMessage::Update(t, data))) => {
+            Ok(LooperMessage::ResourceManagerMessage(ResourceManagerMessage::Update(t, Resource::Raster(data)))) => {
                 assert_eq!(t, token);
-                assert_eq!(data, RawImageData::new(vec![4, 5, 6, 255], 1, 1));
+                assert_eq!(*data, RawImageData::new(vec![4, 5, 6, 255], 1, 1));
             }
             other => panic!("expected an update of the slot, got {}", if other.is_ok() { "another message" } else { "none" }),
         }
