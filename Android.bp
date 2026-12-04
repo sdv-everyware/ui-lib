@@ -33,7 +33,7 @@ rust_defaults {
         "libserde_json",
     ],
     host_supported: true,
-    vendor_available: true,
+    product_available: true,
     // in the panel's APEX (com.everyware.smarthome, min_sdk 35)
     min_sdk_version: "29",
 }
@@ -77,7 +77,7 @@ rust_library {
     ],
     // the host too: the recipes test (everyware_ui_recipes_test) links the library as an app does
     host_supported: true,
-    vendor_available: true,
+    product_available: true,
     // in the panel's APEX (com.everyware.smarthome, min_sdk 35)
     min_sdk_version: "29",
     visibility: ["//visibility:public"],
@@ -101,6 +101,8 @@ rust_test_host {
         "libimage",
         "libeveryware_ui_core",
         "liblog_rust",
+        // the looper's message for a changed picture (the test of src/images.rs)
+        "libhar_graphics_types",
     ],
     proc_macros: [
         "libderive_customizations",
