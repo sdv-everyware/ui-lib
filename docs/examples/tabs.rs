@@ -8,6 +8,7 @@
 
 use crate::prelude::*;
 // doc:use
+use everyware_ui::Variant;
 use everyware_ui::tabs::{Tabs, TabsEvent};
 use everyware_ui::screens::Effect;
 use everyware_ui::part_of;

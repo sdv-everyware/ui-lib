@@ -99,15 +99,15 @@ RB3 (`arm64`, `out_rb3`) or Cuttlefish (`x86_64`, `cuttlefish_out`; in bash, `en
 ```bash
 # RB3
 bash -c 'source device/rb3/sdv_media_db845c/tools/env.sh >/dev/null && m <name>_app'
-# an app for /system: out_rb3/target/product/sdv_media_db845c/system/bin/<name>_app
+# an app for /product: out_rb3/target/product/sdv_media_db845c/product/bin/<name>_app
 # an app in an APEX (smarthome_app): the APEX variant under
-#   out_rb3/soong/.intermediates/packages/services/display_safety/utils/<name>-app/<name>_app/android_vendor_arm64_*_apex*/
+#   out_rb3/soong/.intermediates/packages/services/display_safety/utils/<name>-app/<name>_app/android_product_arm64_*_apex*/
 
 # Cuttlefish
 bash -c 'source device/cf-everyware/sdv_media_everyware_cf/tools/env.sh >/dev/null && m <name>_app'
-# an app for /system: cuttlefish_out/target/product/sdv_media_everyware_cf/system/bin/<name>_app
+# an app for /product: cuttlefish_out/target/product/sdv_media_everyware_cf/product/bin/<name>_app
 # an app in an APEX (smarthome_app): the APEX variant under
-#   cuttlefish_out/soong/.intermediates/packages/services/display_safety/utils/<name>-app/<name>_app/android_vendor_x86_64_*_apex*/
+#   cuttlefish_out/soong/.intermediates/packages/services/display_safety/utils/<name>-app/<name>_app/android_product_x86_64_*_apex*/
 ```
 
 ## Run
