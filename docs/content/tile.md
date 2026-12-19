@@ -7,7 +7,7 @@ types: TileKind, Tile, TileEvent
 The user sees a device at a glance (its symbol, its name, its room, its value) and changes it on the card: flips the light, drags the dimmer, picks the fan's mode, steps the temperature. A tap elsewhere on the card opens the device. The app gets one event per gesture and sends it on to the device.
 
 ## When to use it
-- A device on a dashboard or a ribbon of cards: one tile per device, the kind is its main control (`toggle`, `slider`, `segmented`, `stepper`, `image` for a camera).
+- A device on a dashboard or a ribbon of cards: one tile per device, the kind is its main control (`toggle`, `slider`, `segmented`, `stepper`, `image` for a camera, `info` for a sensor: a reading, no control). `size` `regular` (438 x 248, four in a row of a full-width screen) or `wide` (900 x 160, two in a row).
 - The same control without a card (a setting in a sheet): the control alone, `#toggle`, `#slider` or `#segmented`. A device in a long list: a `#list-item` row.
 
 ## Quick start
@@ -128,7 +128,7 @@ pub fn send(command: Command) -> bool {
 A slot of the tile's size (438 x 248) named `#<screen>/<device>` (`#rooms/tile-1`) with an instance of `#tile` of the right kind. The texts and the control's position in the preview are placeholders.
 
 ## How it works
-`kind` is the control the card shows, `state` `default` or `disabled`. The parts: `#tile/title`, `#tile/subtitle`, `#tile/value`, the symbol stack `#tile/symbol/<icon>` (one glyph lit by opacity), `#tile/pressed`, `#tile/image`, and the control inside: an instance of the Library's toggle, slider or segmented button, which the binding sets as its own (`#toggle/thumb`, `#slider/fill`, `#segmented/segment-<i>/selected`). The parts a finger can touch are `PART_TOGGLE`, `PART_SLIDER`, `#segmented/segment-<i>`, `PART_MINUS` and `PART_PLUS`. `on_part(part, gesture, x, y)` takes the part (`None` for the card) and the tile's top left on the display; the slider's track is in the tile's own pixels (`TILE_PAD` plus the slider's inset).
+`kind` is the control the card shows, `state` `default` or `disabled`, `size` `regular` or `wide` (`Tile::sized`). The parts: `#tile/title`, `#tile/subtitle`, `#tile/value`, the symbol stack `#tile/symbol/<icon>` (one glyph lit by opacity), `#tile/pressed`, `#tile/image`, and the control inside: an instance of the Library's toggle, slider or segmented button, which the binding sets as its own (`#toggle/thumb`, `#slider/fill`, `#segmented/segment-<i>/selected`). The parts a finger can touch are `PART_TOGGLE`, `PART_SLIDER`, `#segmented/segment-<i>`, `PART_MINUS` and `PART_PLUS`. `on_part(part, gesture, x, y)` takes the part (`None` for the card) and the tile's top left on the display; the slider's track is in the tile's own pixels (`TILE_PAD` plus the slider's inset).
 
 ## Traps
 - A glyph that is not in the stack `#tile/symbol/*` cannot be shown: add it to `#symbol` and the stack (ui-component skill).

@@ -132,7 +132,7 @@ fn tile_opens_on_the_card_and_dims_on_the_slider() {
     let mut state = State::new(&Sizes::none());
     let mut model = UiModel::new(HashMap::new());
     present(&mut model, &state);
-    assert_eq!(state.my_tile.variant(), "kind=slider, state=default");
+    assert_eq!(state.my_tile.variant(), "kind=slider, state=default, size=regular");
     // a tap on the card opens the device; the level stays
     tap(&mut state, "#doc/tile");
     assert_eq!((state.device_open, state.my_tile.slider.value), (true, 65.0));
@@ -153,12 +153,12 @@ fn tile_shows_what_the_light_reports() {
     assert_eq!((state.my_tile.slider.value, state.my_tile.value.as_str()), (30.0, "30%"));
     // offline: disabled, and neither the card nor the slider takes a tap
     light_reported(&mut state, None);
-    assert_eq!((state.my_tile.variant().as_str(), state.my_tile.subtitle.as_str()), ("kind=slider, state=disabled", "Offline"));
+    assert_eq!((state.my_tile.variant().as_str(), state.my_tile.subtitle.as_str()), ("kind=slider, state=disabled, size=regular", "Offline"));
     tap(&mut state, "#doc/tile");
     tap(&mut state, "#doc/tile/#tile/slider");
     assert_eq!((state.device_open, state.my_tile.slider.value), (false, 30.0));
     // back: enabled again with the new level
     light_reported(&mut state, Some(80.0));
-    assert_eq!((state.my_tile.variant().as_str(), state.my_tile.value.as_str()), ("kind=slider, state=default", "80%"));
+    assert_eq!((state.my_tile.variant().as_str(), state.my_tile.value.as_str()), ("kind=slider, state=default, size=regular", "80%"));
     assert!(send(Command::Level(80.0)));
 }
