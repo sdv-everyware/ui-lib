@@ -18,11 +18,32 @@ pub enum SymbolIcon {
     Armchair,
     /// `droplets`
     Droplets,
+    /// `lightbulb`
+    Lightbulb,
+    /// `fan`
+    Fan,
+    /// `thermometer`
+    Thermometer,
+    /// `blinds`
+    Blinds,
+    /// `plug`
+    Plug,
 }
 
 impl SymbolIcon {
     /// Every icon, in the order of the set's property (the stacks of glyphs in #tile, #symbol).
-    pub const ALL: &'static [SymbolIcon] = &[SymbolIcon::House, SymbolIcon::DoorOpen, SymbolIcon::BedDouble, SymbolIcon::Armchair, SymbolIcon::Droplets];
+    pub const ALL: &'static [SymbolIcon] = &[
+        SymbolIcon::House,
+        SymbolIcon::DoorOpen,
+        SymbolIcon::BedDouble,
+        SymbolIcon::Armchair,
+        SymbolIcon::Droplets,
+        SymbolIcon::Lightbulb,
+        SymbolIcon::Fan,
+        SymbolIcon::Thermometer,
+        SymbolIcon::Blinds,
+        SymbolIcon::Plug,
+    ];
 
     /// The value of the set's `icon` property.
     pub fn name(self) -> &'static str {
@@ -32,6 +53,11 @@ impl SymbolIcon {
             SymbolIcon::BedDouble => "bed-double",
             SymbolIcon::Armchair => "armchair",
             SymbolIcon::Droplets => "droplets",
+            SymbolIcon::Lightbulb => "lightbulb",
+            SymbolIcon::Fan => "fan",
+            SymbolIcon::Thermometer => "thermometer",
+            SymbolIcon::Blinds => "blinds",
+            SymbolIcon::Plug => "plug",
         }
     }
 }
@@ -70,7 +96,7 @@ mod tests {
     fn the_icons_are_the_symbol_set_of_the_spec() {
         let spec: serde_json::Value = serde_json::from_str(include_str!("../../components.json")).unwrap();
         let icons: Vec<&str> = spec["components"]["symbol"]["props"]["icon"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect();
-        let ours = [SymbolIcon::House, SymbolIcon::DoorOpen, SymbolIcon::BedDouble, SymbolIcon::Armchair, SymbolIcon::Droplets].map(SymbolIcon::name);
+        let ours: Vec<&str> = SymbolIcon::ALL.iter().map(|i| i.name()).collect();
         assert_eq!(icons, ours);
         assert_eq!(Symbol::new(SymbolIcon::BedDouble).variant(), "icon=bed-double");
     }

@@ -422,8 +422,47 @@ module.exports = function patch(msg, helpers) {
   // variant the code picks.
   heading(2200, 180, 'Symbol');
   const SYMBOLS = SPEC.components.symbol.props.icon;
+  // The device glyphs the design has no frame of, drawn here in its icons' style (24 x 24,
+  // strokes 1.7, after Lucide's lightbulb, fan, thermometer, blinds and plug).
+  const DRAWN_GLYPHS = {
+    lightbulb: (g, ink) => {
+      arc(g, 'bulb', 12, 9.5, 6.5, 1.7, 0.7 * Math.PI, 2.3 * Math.PI, ink);
+      rect(g, 'neck', 9, 16, 6, 1.7, ink, 0.85);
+      rect(g, 'base', 10, 19.5, 4, 1.7, ink, 0.85);
+    },
+    fan: (g, ink) => {
+      // three blades around the hub, 120° apart
+      [0, 120, 240].forEach((deg, i) => {
+        const r = deg * Math.PI / 180, cx = 12 + 4.6 * Math.sin(r), cy = 12 - 4.6 * Math.cos(r);
+        const c = Math.cos(r), sn = Math.sin(r);
+        ellipse(g, `blade-${i + 1}`, 0, 0, 5.4, 9.2, null, { ...stroke(ink, 1.7), transform: { m00: c, m01: -sn, m02: cx - (c * 2.7 - sn * 4.6), m10: sn, m11: c, m12: cy - (sn * 2.7 + c * 4.6) } });
+      });
+      ellipse(g, 'hub', 10.5, 10.5, 3, 3, ink);
+    },
+    thermometer: (g, ink) => {
+      rect(g, 'stem', 9.5, 2.5, 5, 13, null, 2.5, { ...stroke(ink, 1.7) });
+      ellipse(g, 'bulb', 7.5, 13, 9, 9, null, { ...stroke(ink, 1.7) });
+      rect(g, 'level', 11.15, 8, 1.7, 9, ink, 0.85);
+    },
+    blinds: (g, ink) => {
+      rect(g, 'rail', 3, 3, 18, 1.7, ink, 0.85);
+      [0, 1, 2, 3].forEach(i => rect(g, `slat-${i + 1}`, 5, 7 + 3.5 * i, 14, 1.7, ink, 0.85));
+      rect(g, 'cord', 18.2, 3, 1.7, 18, ink, 0.85);
+    },
+    plug: (g, ink) => {
+      rect(g, 'prong-1', 8.6, 2.5, 1.7, 5, ink, 0.85);
+      rect(g, 'prong-2', 13.7, 2.5, 1.7, 5, ink, 0.85);
+      rect(g, 'body', 6.5, 7.5, 11, 8.5, null, 3, { ...stroke(ink, 1.7) });
+      rect(g, 'cord', 11.15, 16, 1.7, 5.5, ink, 0.85);
+    },
+  };
   componentSet(lib, '#symbol', 2200, 180, [['icon', SYMBOLS]], 48, 48, 16, 16, (s, v) => {
     rect(s, 'bg', 0, 0, 48, 48, C.accentSoft, 16);
+    if (DRAWN_GLYPHS[v.icon]) {
+      const g = frame(s, '#symbol/icon', 12, 12, 24, 24);
+      DRAWN_GLYPHS[v.icon](g, C.ink);
+      return;
+    }
     const f = designIcon(v.icon);
     const g = copyNode(f, s, (48 - f.size.x) / 2, (48 - f.size.y) / 2, n => { if (n.type === 'VECTOR') n.strokePaints = [A.solid(C.ink)]; });
     g.name = '#symbol/icon';
@@ -757,8 +796,13 @@ module.exports = function patch(msg, helpers) {
   // below the list items, whose set grows with their kinds
   const TILE_Y = Math.ceil(liSet.set.transform.m12 + liSet.set.size.y) + 140;
   heading(80, TILE_Y, 'Tile');
-  const TILE_W = 438, TILE_H = 248, TP = 24, TILE_KINDS = ['toggle', 'slider', 'segmented', 'stepper', 'image'];
-  componentSet(lib, '#tile', 80, TILE_Y, [['kind', TILE_KINDS], ['state', ['default', 'disabled']]], TILE_W, TILE_H, 24, 24, (s, v) => {
+  // size regular (four in a row of a full-width screen) or wide (two in a row, lower): the same
+  // parts, the control row at the bottom. The set's grid is the wide size; a regular variant is
+  // its own size.
+  const TP = 24, TILE_KINDS = SPEC.components.tile.props.kind, TILE_SIZES = { regular: [438, 248], wide: [900, 160] };
+  componentSet(lib, '#tile', 80, TILE_Y, [['kind', TILE_KINDS], ['state', ['default', 'disabled']], ['size', Object.keys(TILE_SIZES)]], TILE_SIZES.wide[0], TILE_SIZES.regular[1], 24, 24, (s, v) => {
+    const [TILE_W, TILE_H] = TILE_SIZES[v.size];
+    s.size = { x: TILE_W, y: TILE_H };
     const op = v.state === 'disabled' ? 0.45 : 1, CY = TILE_H - TP - 56;
     rect(s, 'bg', 0, 0, TILE_W, TILE_H, C.white, 32, { opacity: 0.44 });
     rect(s, '#tile/pressed', 0, 0, TILE_W, TILE_H, C.accentSoft, 32, { opacity: 0 });
@@ -784,6 +828,7 @@ module.exports = function patch(msg, helpers) {
       text(s, '#tile/value', TP + 72, CY, TILE_W - 2 * TP - 144, 56, '22°', 40, FONT.medium, C.ink, 'CENTER', 'CENTER', { opacity: op, ...lines(1) });
       instance(s, '#tile/plus', TILE_W - TP - 72 + 8, CY - 8, plus, { opacity: op });
     }
+    if (v.kind === 'info') text(s, '#tile/value', TP, CY, TILE_W - 2 * TP, 56, '21.5°', 28, FONT.medium, C.ink, 'LEFT', 'CENTER', { opacity: op, ...lines(1) });
     if (v.kind === 'image') {
       // a plain frame inside a rounded clip: harry draws a picture on a plain rectangle only
       const clip = frame(s, 'image-clip', TP, TP + 64, TILE_W - 2 * TP, TILE_H - 2 * TP - 64, { cornerRadius: 20, frameMaskDisabled: false, opacity: op });

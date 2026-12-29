@@ -879,6 +879,8 @@ impl Slotted for Tile {
                 Some(image) => item.image("#tile/image", image),
                 None => item,
             },
+            // a reading, no control
+            TileKind::Info => item,
         }
     }
 }
@@ -1279,6 +1281,9 @@ mod tests {
             slot("#s", &Tile { segmented: Segmented::new(["Low", "Med", "High"]), ..Tile::new(TileKind::Segmented, SymbolIcon::Armchair, "Office", "Fan") }),
             slot("#s", &Tile::new(TileKind::Stepper, SymbolIcon::Droplets, "Climate", "Target").value("22°")),
             slot("#s", &Tile::new(TileKind::Image, SymbolIcon::DoorOpen, "Front door", "Camera")),
+            slot("#s", &Tile::new(TileKind::Info, SymbolIcon::Thermometer, "Office", "Temperature").value("21.5°")),
+            slot("#s", &Tile::new(TileKind::Info, SymbolIcon::Plug, "Desk", "Sensor").value("12 W").sized(everyware_ui_core::tile::TileSize::Wide)),
+            slot("#s", &Tile::new(TileKind::Slider, SymbolIcon::Blinds, "Blinds", "Open").value("40 %").sized(everyware_ui_core::tile::TileSize::Wide)),
         ]
         .into_iter()
         // every glyph of the icon button in every kind, size and state: each a variant of the set

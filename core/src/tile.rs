@@ -36,6 +36,8 @@ pub enum TileKind {
     Stepper,
     /// `image`: a picture (a camera's last frame) in #tile/image.
     Image,
+    /// `info`: no control, a reading in #tile/value (a sensor).
+    Info,
 }
 
 impl TileKind {
@@ -47,6 +49,27 @@ impl TileKind {
             TileKind::Segmented => "segmented",
             TileKind::Stepper => "stepper",
             TileKind::Image => "image",
+            TileKind::Info => "info",
+        }
+    }
+}
+
+/// The size property of #tile: four cards in a row of a full-width screen, or two.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TileSize {
+    /// `regular`: 438 x 248.
+    #[default]
+    Regular,
+    /// `wide`: 900 x 160, the control row at the bottom as in a regular card.
+    Wide,
+}
+
+impl TileSize {
+    /// The value of the size property.
+    pub fn name(self) -> &'static str {
+        match self {
+            TileSize::Regular => "regular",
+            TileSize::Wide => "wide",
         }
     }
 }
@@ -55,6 +78,7 @@ impl TileKind {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Tile {
     pub kind: TileKind,
+    pub size: TileSize,
     /// The device's symbol: the glyph of the stack that is lit.
     pub symbol: SymbolIcon,
     pub title: String,
@@ -115,6 +139,12 @@ impl Tile {
         // the slider's track where the design draws it, in the tile's own pixels
         let slider = Slider::in_slot(0.0, TILE_PAD, TILE_SLIDER_W);
         Tile { kind, symbol, title: title.into(), subtitle: subtitle.into(), slider, ..Default::default() }
+    }
+
+    /// The card in `size`.
+    pub fn sized(mut self, size: TileSize) -> Self {
+        self.size = size;
+        self
     }
 
     /// The value text.
@@ -179,7 +209,7 @@ impl Component for Tile {
     const KIND: ComponentKind = ComponentKind::Tile;
 
     fn variant(&self) -> String {
-        format!("kind={}, state={}", self.kind.name(), if self.press.enabled { "default" } else { "disabled" })
+        format!("kind={}, state={}, size={}", self.kind.name(), if self.press.enabled { "default" } else { "disabled" }, self.size.name())
     }
 
     fn last_change(&self) -> Option<Change> {
@@ -194,11 +224,11 @@ mod tests {
     #[test]
     fn a_tap_opens_the_device_and_the_variant_is_the_kind() {
         let mut tile = Tile::new(TileKind::Slider, SymbolIcon::BedDouble, "Bedroom", "Lights").value("65%");
-        assert_eq!(tile.variant(), "kind=slider, state=default");
+        assert_eq!(tile.variant(), "kind=slider, state=default, size=regular");
         assert_eq!(tile.on(Gesture::DOWN), None);
         assert_eq!(tile.on(Gesture::UP), Some(TileEvent::Opened));
         tile.press.enabled = false;
-        assert_eq!(tile.variant(), "kind=slider, state=disabled");
+        assert_eq!(tile.variant(), "kind=slider, state=disabled, size=regular");
         assert_eq!((tile.on(Gesture::DOWN), tile.on(Gesture::UP)), (None, None));
     }
 
@@ -247,11 +277,30 @@ mod tests {
             (TileKind::Segmented, "segmented"),
             (TileKind::Stepper, "stepper"),
             (TileKind::Image, "image"),
+            (TileKind::Info, "info"),
         ] {
             assert_eq!(kind.name(), name);
-            assert_eq!(Tile::new(kind, SymbolIcon::House, "t", "s").variant(), format!("kind={name}, state=default"));
+            assert_eq!(Tile::new(kind, SymbolIcon::House, "t", "s").variant(), format!("kind={name}, state=default, size=regular"));
+            assert_eq!(Tile::new(kind, SymbolIcon::House, "t", "s").sized(TileSize::Wide).variant(), format!("kind={name}, state=default, size=wide"));
         }
         assert_eq!(TileKind::default(), TileKind::Toggle);
+        // the kinds and sizes of the spec's set, in its order
+        let spec: serde_json::Value = serde_json::from_str(include_str!("../../components.json")).unwrap();
+        let props = &spec["components"]["tile"]["props"];
+        let names = |p: &str| -> Vec<String> { props[p].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect() };
+        assert_eq!(names("kind"), ["toggle", "slider", "segmented", "stepper", "image", "info"]);
+        assert_eq!(names("size"), [TileSize::Regular.name(), TileSize::Wide.name()]);
+    }
+
+    #[test]
+    fn an_info_card_has_no_control_and_only_opens() {
+        let mut sensor = Tile::new(TileKind::Info, SymbolIcon::Thermometer, "Office", "Temperature").value("21.5°");
+        for part in [PART_TOGGLE, PART_SLIDER, PART_MINUS, PART_PLUS, "#segmented/segment-1"] {
+            sensor.on_part(Some(part), Gesture::DOWN, 0.0, 0.0);
+            assert_eq!(sensor.on_part(Some(part), Gesture::UP, 0.0, 0.0), None, "{part}");
+        }
+        sensor.on_part(None, Gesture::DOWN, 0.0, 0.0);
+        assert_eq!(sensor.on_part(None, Gesture::UP, 0.0, 0.0), Some(TileEvent::Opened));
     }
 
     #[test]
