@@ -729,6 +729,11 @@ impl Slotted for ListRow {
                 item = item.image("#list-item/accent", color);
             }
         }
+        // the switch: its thumb and track, its own taps while the row is enabled (as a tile's)
+        if self.kind == ListItemKind::Toggle {
+            let part = crate::list_item::PART_TOGGLE;
+            item = self.toggle.parts(item).interactive(part, self.press.enabled).optional(part).optional_under("#toggle/");
+        }
         if self.kind == ListItemKind::Image {
             item = item.optional("#list-item/image");
             if let Some(image) = self.image.as_deref().and_then(crate::images::get) {
@@ -1124,6 +1129,21 @@ mod tests {
             let parts = row_parts(&ListRow::new(kind, "Title", "").lines(ListItemLines::One));
             assert!(parts.iter().all(|p| !p.starts_with("#list-item/leading") && !p.starts_with("#list-item/trailing") && p != "#list-item/image"), "{kind:?}: {parts:?}");
         }
+    }
+
+    #[test]
+    fn a_toggle_row_sets_its_switch_and_the_switch_takes_taps() {
+        for (on, enabled) in [(true, true), (false, true), (true, false)] {
+            let mut row = ListRow::new(ListItemKind::Toggle, "Sunset", "Lamp on").toggled(on);
+            row.press.set_enabled(enabled);
+            let item = row.parts(ComponentItem::new("#r", ListRow::SET, row.variant()));
+            let to = if on { 100.0 } else { 0.0 };
+            assert!(item.meters.iter().any(|(n, m)| n == "#toggle/thumb" && m.target == to), "the thumb");
+            assert!(item.opacities.iter().any(|(n, m)| n == "#toggle/on" && m.target == to), "the track");
+            assert!(item.interactive.contains(&("#list-item/toggle".to_string(), enabled)));
+        }
+        let plain = row_parts(&ListRow::new(ListItemKind::Plain, "A", ""));
+        assert!(!plain.iter().any(|p| p.starts_with("#toggle/") || p == "#list-item/toggle"));
     }
 
     #[test]

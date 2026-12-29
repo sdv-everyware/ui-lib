@@ -116,6 +116,8 @@ impl Row for ListItem {
     fn keep_state_of(&mut self, before: &Self) {
         self.press = before.press.clone();
         self.selected = before.selected;
+        // the finger on the row's switch, not its value: that is the new row's
+        self.toggle.press = before.toggle.press;
     }
     fn pitch(&self) -> Option<f32> {
         self.pitch
@@ -353,10 +355,23 @@ impl<R: Row> ListView<R> {
     }
 }
 
+impl ListView<ListItem> {
+    /// Applies a gesture on a part of row `row` with taps of its own (its switch,
+    /// `list_item::PART_TOGGLE`). The finger drags the list from there too: past the touch slop,
+    /// or on a press that stopped a fling, it is no tap on the part.
+    pub fn on_part(&mut self, row: usize, part: &str, gesture: Gesture, now: Instant) -> Option<ListItemEvent> {
+        let moved = |list: &Self| list.drag.is_some_and(|d| d.moved);
+        let before = moved(self);
+        self.on(None, gesture, now);
+        let gesture = if before || moved(self) { Gesture::Cancel } else { gesture };
+        self.rows.get_mut(row)?.on_part(Some(part), gesture)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::list_item::ListItemKind;
+    use crate::list_item::{ListItemKind, PART_TOGGLE};
     use std::time::Duration;
 
     fn list(n: usize) -> ListView {
@@ -462,6 +477,33 @@ mod tests {
         // without ids the headline is the key
         assert_eq!(Row::key(&ListItem::new(ListItemKind::Plain, "Stand-up", "")), "Stand-up");
         assert_eq!(Row::key(&row("tue")), "tue");
+    }
+
+    #[test]
+    fn a_refresh_keeps_the_finger_on_a_switch_and_takes_its_new_value() {
+        let now = Instant::now();
+        let row = |on| ListItem::new(ListItemKind::Toggle, "Sunset", "").toggled(on);
+        let mut l = ListView::new([row(false)], 424.0, 80.0);
+        l.row_mut(0).unwrap().on_part(Some(PART_TOGGLE), Gesture::DOWN);
+        l.set_rows([row(true)]);
+        assert!(l.rows()[0].toggle.press.pressed && l.rows()[0].toggle.value);
+        assert_eq!(l.scroll_at(now), 0.0);
+    }
+
+    #[test]
+    fn a_tap_on_a_switch_flips_it_and_a_drag_from_it_scrolls() {
+        let now = Instant::now();
+        let mut l = ListView::new((0..12).map(|i| ListItem::new(ListItemKind::Toggle, format!("row {i}"), "")), 424.0, 80.0);
+        l.on_part(1, PART_TOGGLE, Gesture::down(0.0, 300.0), now);
+        assert_eq!(l.on_part(1, PART_TOGGLE, Gesture::up(0.0, 302.0), now), Some(ListItemEvent::Toggled(true)));
+        assert!(!l.rows()[1].press.pressed && l.selected().is_none(), "the row itself takes no tap");
+        // the content moves with the finger, which stays on the switch: no tap
+        l.on_part(1, PART_TOGGLE, Gesture::down(0.0, 300.0), now);
+        l.on_part(1, PART_TOGGLE, Gesture::Move { x: 0.0, y: 200.0, inside: true }, now);
+        assert_eq!(l.scroll_at(now), 100.0 - TOUCH_SLOP);
+        assert_eq!(l.on_part(1, PART_TOGGLE, Gesture::up(0.0, 200.0), now), None);
+        assert!(l.rows()[1].toggle.value && !l.rows()[1].toggle.press.pressed);
+        assert_eq!(l.on_part(99, PART_TOGGLE, Gesture::down(0.0, 300.0), now), None);
     }
 
     #[test]

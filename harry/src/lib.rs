@@ -363,9 +363,10 @@ struct Held {
 /// The gestures of one event and the answer for harry (see `Input`).
 pub type Fed = (Vec<(String, Gesture)>, HandleEventStatus);
 
-/// Is this node a part inside a row, named the same in every row (tile.rs)?
+/// Is this node a part inside a row, named the same in every row (tile.rs, a list item's
+/// switch)?
 fn is_part(node: &str) -> bool {
-    node.starts_with("#tile/") || node.starts_with("#segmented/segment-") || node.starts_with("#tabs/tab-")
+    node.starts_with("#tile/") || node == list_item::PART_TOGGLE || node.starts_with("#segmented/segment-") || node.starts_with("#tabs/tab-")
 }
 
 impl Input {
@@ -428,8 +429,9 @@ impl Input {
                 }
                 _ => String::new(),
             },
-            // a move or a lift on a row of a list the touch did not start in: its part out of the
-            // list lies over the node the touch belongs to, which comes next
+            // a move or a lift on a row of a list the touch did not start in, or on the switch of
+            // a row: its part out of the list lies over the node the touch belongs to, which
+            // comes next
             (_, Some(hit)) if self.foreign_row(pointer, hit) => {
                 self.passed = Some((pointer, 0));
                 return (Vec::new(), HandleEventStatus::NotConsumed);
@@ -460,8 +462,12 @@ impl Input {
     }
 
     /// Whether `hit` is a row of a scrolling list that the touch of `pointer` did not start in
-    /// (its rows or the slot between them).
+    /// (its rows or the slot between them), or the switch in a row that it did not start on: the
+    /// row comes after it and says whose the touch is.
     fn foreign_row(&self, pointer: u64, hit: &str) -> bool {
+        if hit == list_item::PART_TOGGLE {
+            return self.tracker.active(pointer).is_some_and(|start| !start.ends_with(hit));
+        }
         let (Some(list), Some(start)) = (list_row_slot(hit), self.tracker.active(pointer)) else { return false };
         start != list && !start.strip_prefix(list).is_some_and(|rest| rest.starts_with('/'))
     }
@@ -681,6 +687,39 @@ mod input_tests {
         // a drag that starts between the rows and moves over a row of the same list stays the list's
         assert_eq!(dispatch(&mut input, &["#prefs/zones", "#prefs/card"], START, 200.0), vec![("#prefs/zones".to_string(), Gesture::down(200.0, 0.0))]);
         assert_eq!(dispatch(&mut input, &in_list, MOVE, 150.0), vec![("#prefs/zones".to_string(), Gesture::Move { x: 150.0, y: 0.0, inside: false })]);
+    }
+
+    #[test]
+    fn a_control_under_the_switch_of_a_row_scrolled_out_takes_its_tap() {
+        // a list of rows with switches, scrolled a little: a row lies over the button above the
+        // list, its switch over the button's middle
+        let row = list_row_name("#x/rules", 0);
+        let add = clone_name("#x/add");
+        let nodes = ["#list-item/toggle", row.as_str(), add.as_str()];
+        let mut input = Input::default();
+        assert_eq!(dispatch(&mut input, &nodes, START, 40.0), vec![("#x/add".to_string(), Gesture::down(40.0, 0.0))]);
+        assert_eq!(dispatch(&mut input, &nodes, MOVE, 41.0), vec![("#x/add".to_string(), Gesture::Move { x: 41.0, y: 0.0, inside: true })]);
+        assert_eq!(dispatch(&mut input, &nodes, END, 41.0), vec![("#x/add".to_string(), Gesture::up(41.0, 0.0))]);
+        // the row's own touch that ends on its switch is still inside the row, on another row's not
+        let nodes = ["#list-item/toggle", row.as_str(), "#x/rules"];
+        assert_eq!(dispatch(&mut input, &nodes[1..], START, 10.0), vec![("#x/rules/0".to_string(), Gesture::down(10.0, 0.0))]);
+        assert_eq!(dispatch(&mut input, &nodes, END, 14.0), vec![("#x/rules/0".to_string(), Gesture::up(14.0, 0.0))]);
+        let other = list_row_name("#x/rules", 1);
+        assert_eq!(dispatch(&mut input, &nodes[1..], START, 10.0), vec![("#x/rules/0".to_string(), Gesture::down(10.0, 0.0))]);
+        let outside = Gesture::Up { x: 14.0, y: 0.0, inside: false, velocity: 0.0, velocity_x: 0.0 };
+        assert_eq!(dispatch(&mut input, &["#list-item/toggle", &other, "#x/rules"], END, 14.0), vec![("#x/rules/0".to_string(), outside)]);
+    }
+
+    #[test]
+    fn the_switch_of_a_list_row_is_a_part_of_the_row() {
+        let row = list_row_name("#x/rules", 2);
+        let mut input = Input::default();
+        let nodes = ["#list-item/toggle", row.as_str(), "#x/rules"];
+        assert_eq!(dispatch(&mut input, &nodes, START, 400.0), vec![("#x/rules/2/#list-item/toggle".to_string(), Gesture::down(400.0, 0.0))]);
+        assert_eq!(dispatch(&mut input, &nodes, END, 400.0), vec![("#x/rules/2/#list-item/toggle".to_string(), Gesture::up(400.0, 0.0))]);
+        // the rest of the row stays the row's
+        let mut input = Input::default();
+        assert_eq!(dispatch(&mut input, &nodes[1..], START, 100.0), vec![("#x/rules/2".to_string(), Gesture::down(100.0, 0.0))]);
     }
 
     #[test]

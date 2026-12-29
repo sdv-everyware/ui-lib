@@ -14,6 +14,7 @@
 
 use crate::gesture::Gesture;
 use crate::pressable::Pressable;
+use crate::toggle::{Toggle, ToggleEvent};
 use crate::transitions::{Change, ComponentKind};
 use crate::Component;
 
@@ -23,6 +24,10 @@ pub const GLYPHS: [&str; 11] = [
     "wifi", "wifi-high", "wifi-low", "wifi-zero", "lock", "chevron-right", "minus", "plus", "settings-2", "sliders-horizontal", "maximize-2",
 ];
 
+/// The switch of kind toggle: a part with taps of its own, apart from the row's (`on_part`), as
+/// a tile's control (tile.rs).
+pub const PART_TOGGLE: &str = "#list-item/toggle";
+
 /// The kind property of #list-item: what is at the ends of the row.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum ListItemKind {
@@ -31,7 +36,8 @@ pub enum ListItemKind {
     Plain,
     /// An icon before the text.
     Icon,
-    /// A toggle at the end.
+    /// A toggle at the end (`toggled`): it switches on its own taps, a tap on the rest of the row
+    /// chooses the row.
     Toggle,
     /// A chevron at the end: opens something.
     Chevron,
@@ -161,6 +167,8 @@ pub struct ListItem {
     /// The row takes no tap (a line that only tells something, "Nothing found"): never pressed or
     /// chosen, a finger on it drags the list, as on a subheader.
     pub passive: bool,
+    /// The switch of kind toggle: its value and its own pressed state.
+    pub toggle: Toggle,
 }
 
 /// What a list item reports.
@@ -168,6 +176,8 @@ pub struct ListItem {
 pub enum ListItemEvent {
     /// The row was tapped.
     Clicked,
+    /// The row's switch was tapped (kind toggle); the new value.
+    Toggled(bool),
 }
 
 impl ListItem {
@@ -205,6 +215,12 @@ impl ListItem {
     /// The height.
     pub fn lines(mut self, lines: ListItemLines) -> Self {
         self.lines = lines;
+        self
+    }
+
+    /// The switch's value (kind toggle).
+    pub fn toggled(mut self, on: bool) -> Self {
+        self.toggle.set(on);
         self
     }
 
@@ -274,6 +290,18 @@ impl ListItem {
     /// Applies a gesture on the row.
     pub fn on(&mut self, gesture: Gesture) -> Option<ListItemEvent> {
         self.press.on(gesture).then_some(ListItemEvent::Clicked)
+    }
+
+    /// Applies a gesture on the row (`part` None) or on the switch in it (`PART_TOGGLE`), by the
+    /// part's name harry reports. The switch takes no tap while the row is disabled.
+    pub fn on_part(&mut self, part: Option<&str>, gesture: Gesture) -> Option<ListItemEvent> {
+        match part {
+            None => self.on(gesture),
+            Some(PART_TOGGLE) if self.kind == ListItemKind::Toggle && self.press.enabled => {
+                self.toggle.on(gesture).map(|ToggleEvent::Toggled(on)| ListItemEvent::Toggled(on))
+            }
+            Some(_) => None,
+        }
     }
 
     /// Marks or unmarks the row as the selected one.
@@ -397,6 +425,27 @@ mod tests {
     fn a_row_of_a_side_sheet() {
         let item = ListItem::new(ListItemKind::Plain, "Amsterdam", "GMT+01:00").lines(ListItemLines::Two).size(ListItemSize::Panel);
         assert_eq!(item.variant(), "state=default, kind=plain, lines=two, size=panel");
+    }
+
+    #[test]
+    fn the_switch_of_a_row_has_its_own_tap() {
+        let mut item = ListItem::new(ListItemKind::Toggle, "Sunset", "Lamp on").wide().toggled(true);
+        assert_eq!((item.variant().as_str(), item.toggle.value), ("state=default, kind=toggle, lines=two, size=wide", true));
+        // the switch: it flips, the row is neither pressed nor chosen
+        assert_eq!(item.on_part(Some(PART_TOGGLE), Gesture::DOWN), None);
+        assert!(item.toggle.press.pressed && !item.press.pressed);
+        assert_eq!(item.on_part(Some(PART_TOGGLE), Gesture::UP), Some(ListItemEvent::Toggled(false)));
+        // the rest of the row: it is chosen, the switch stays
+        item.on_part(None, Gesture::DOWN);
+        assert_eq!(item.on_part(None, Gesture::UP), Some(ListItemEvent::Clicked));
+        assert!(!item.toggle.value);
+        // a disabled row and a row of another kind have no switch
+        item.press.set_enabled(false);
+        item.on_part(Some(PART_TOGGLE), Gesture::DOWN);
+        assert_eq!(item.on_part(Some(PART_TOGGLE), Gesture::UP), None);
+        let mut plain = ListItem::new(ListItemKind::Plain, "A", "");
+        plain.on_part(Some(PART_TOGGLE), Gesture::DOWN);
+        assert_eq!(plain.on_part(Some(PART_TOGGLE), Gesture::UP), None);
     }
 
     #[test]
